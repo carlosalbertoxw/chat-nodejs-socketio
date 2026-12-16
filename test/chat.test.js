@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
 const { after, afterEach, before, beforeEach, describe, it, mock } = require('node:test');
 const { io: connect } = require('socket.io-client');
 const {
@@ -186,5 +188,16 @@ describe('chat', () => {
 		assert.equal(response.headers.get('x-powered-by'), null);
 		assert.match(response.headers.get('content-security-policy'), /default-src 'self'/);
 		assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+	});
+
+	// Los límites se repiten en el cliente: esta prueba avisa si dejan de coincidir
+	it('el cliente usa los mismos límites que el servidor', async () => {
+		const clientDir = path.join(__dirname, '..', 'client');
+		const html = await fs.readFile(path.join(clientDir, 'index.html'), 'utf8');
+		const script = await fs.readFile(path.join(clientDir, 'main.js'), 'utf8');
+
+		assert.match(html, new RegExp(`id="nickname" maxlength="${MAX_NICKNAME_LENGTH}"`));
+		assert.match(html, new RegExp(`id="text" maxlength="${MAX_TEXT_LENGTH}"`));
+		assert.match(script, new RegExp(`const MAX_MESSAGES = ${MAX_HISTORY};`));
 	});
 });

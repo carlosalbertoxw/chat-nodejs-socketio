@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      # Todas las correcciones de seguridad en un solo PR, para que no fallen por las que corrige otro
+      seguridad:
+        applies-to: security-updates
+        patterns: ["*"]
+      # Parches y menores juntos; las versiones mayores llegan en PR aparte y se revisan a mano
+      menores:
+        applies-to: version-updates
+        update-types: [minor, patch]
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
