@@ -1,0 +1,33 @@
+name: Limpieza de ramas de Dependabot
+
+# GitHub no borra la rama cuando el merge lo hace el token del workflow (merge automático),
+# y un workflow con "pull_request: closed" tampoco se dispararía. Por eso se limpia una vez al día.
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  limpieza:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          abiertas=$(gh pr list --repo "$REPO" --state open --author "app/dependabot" --json headRefName --jq '.[].headRefName')
+
+          gh pr list --repo "$REPO" --state closed --author "app/dependabot" --limit 50 --json headRefName --jq '.[].headRefName' |
+            sort -u |
+            while read -r rama; do
+              # No toca las ramas de un PR abierto ni las que ya no existen
+              if grep -qxF "$rama" <<< "$abiertas"; then continue; fi
+              if gh api "repos/$REPO/git/ref/heads/$rama" --silent 2>/dev/null; then
+                gh api -X DELETE "repos/$REPO/git/refs/heads/$rama"
+                echo "Borrada: $rama"
+              fi
+            done
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
